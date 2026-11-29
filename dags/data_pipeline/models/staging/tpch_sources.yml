@@ -19,3 +19,9 @@ sources:
                   arguments:
                     to: source('tpch', 'orders')
                     field: o_orderkey
+      - name: customer
+        columns:
+          - name: c_custkey
+            tests:
+              - not_null
+              - unique
