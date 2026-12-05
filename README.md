@@ -3,21 +3,18 @@
 An Apache Airflow project that orchestrates a dbt project against Snowflake. The `dbt_dag` workflow leverages [Astronomer Cosmos](https://astronomer.github.io/astronomer-cosmos/) to turn the dbt project in `dags/data_pipeline` into Airflow tasks.
 
 ## Dataset and Business Question
-The project uses the `TPCH_S1 ` data provided by Snowflake to demonstrate a hypothetical daily workflow that revolves around order-data. Assuming there is an upstream system delivering a new batch of orders each day, Airflow is scheduled to run  dbt uses the run's date to select that day's batch, transform the order and line-item data into staging and mart models, and run data quality tests. The marts can then answer questions about sales trends, order volume, discounts, and customer or product performance.
-
-Snowflake's TPC-H SF1 `ORDERS` and `LINEITEM` tables provide the sample data for this demonstration. They are fixed historical benchmark data, not a live source that receives new daily rows. A daily TPC-H batch is therefore a simulation: each run should represent a date-based slice of the historical data. The current DAG runs daily with `catchup=False`; the date-based batch selection is the intended pattern for connecting an Airflow run to a daily slice.
-
+The project uses Snowflake’s `TPCH_SF1` data to demonstrate a hypothetical daily order-data workflow. In a real-world scenario, an upstream system would deliver a new batch of orders each day. Airflow would schedule dbt to process each batch, transform the line-item data into mart models to answer the business question: **How do customers and products drive orders and revenue?**
 
 ## What the pipeline does
 
-The DAG is scheduled to run daily to produce end-of-day (EOD) marts, and it does not backfill earlier runs as data is expected to change daily. Cosmos installs the dbt package dependencies and executes the dbt models and tests. The dbt project reads Snowflake's sample TPCH `ORDERS` and `LINEITEM` tables, builds staging and order mart models, and defines source and model tests.
+The DAG is scheduled to run daily to produce end-of-day (EOD) marts. Cosmos installs the dbt package dependencies and executes the dbt models and tests. The dbt project reads Snowflake's sample TPCH `ORDERS`, `LINEITEM`, `PART`, `CUSTOMER`, `NATION`, `REGION` tables, builds staging, intermediate, and mart models, and defines source and model tests.
 
 ## Project layout
 
 ```text
 .
 ├── dags/
-│   ├── dbt_dag.py           # Airflow DAG definition
+│   ├── dbt_dag.py          # Airflow DAG definition
 │   └── data_pipeline/      # dbt project (models, tests, macros, packages)
 ├── include/                # Local dbt profile and Snowflake private key
 ├── Dockerfile              # Astro Runtime image and dbt-snowflake installation
