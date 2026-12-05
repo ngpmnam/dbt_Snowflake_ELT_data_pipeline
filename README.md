@@ -9,6 +9,10 @@ The project uses Snowflake’s `TPCH_SF1` data to demonstrate a hypothetical dai
 
 The DAG is scheduled to run daily to produce end-of-day (EOD) marts. Cosmos installs the dbt package dependencies and executes the dbt models and tests. The dbt project reads Snowflake's sample TPCH `ORDERS`, `LINEITEM`, `PART`, `CUSTOMER`, `NATION`, `REGION` tables, builds staging, intermediate, and mart models, and defines source and model tests.
 
+## Dags overview
+
+![Model Dependency](assets/Model_Dependency.png)
+
 ## Project layout
 
 ```text
