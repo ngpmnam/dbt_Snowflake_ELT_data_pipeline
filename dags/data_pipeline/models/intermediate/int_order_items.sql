@@ -31,7 +31,6 @@ select
     order_key,
     customer_key,
     part_key,
-    supplier_key,
     extended_price,
     quantity,
     discount,
