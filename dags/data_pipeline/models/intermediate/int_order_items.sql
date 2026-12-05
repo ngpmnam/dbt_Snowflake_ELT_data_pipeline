@@ -12,7 +12,6 @@ joined as (
         orders.order_key,
         orders.customer_key,
         line_items.part_key,
-        line_items.supplier_key,
         line_items.extended_price,
         line_items.quantity,
         line_items.tax_rate,

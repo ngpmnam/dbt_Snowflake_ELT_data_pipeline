@@ -1,0 +1,86 @@
+version: 2
+
+sources:
+  - name: tpch
+    database: snowflake_sample_data
+    schema: tpch_sf1
+    tables:
+      - name: orders
+        columns:
+          - name: o_orderkey
+            tests:
+              - not_null
+              - unique
+          - name: o_custkey
+            tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('tpch', 'customer')
+                    field: c_custkey
+          - name: o_orderstatus
+            tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['P', 'O', 'F']
+          - name: o_orderpriority
+            tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['1-URGENT', '2-HIGH', '3-MEDIUM', '4-NOT SPECIFIED', '5-LOW']
+      - name: lineitem
+        columns:
+          - name: l_orderkey
+            tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('tpch', 'orders')
+                    field: o_orderkey
+          - name: l_partkey
+            tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('tpch', 'part')
+                    field: p_partkey   
+      - name: customer
+        columns:
+          - name: c_custkey
+            tests:
+              - not_null
+              - unique
+          - name: c_nationkey
+            tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('tpch', 'nation')
+                    field: n_nationkey
+      - name: nation
+        columns:
+          - name: n_nationkey
+            tests:
+              - not_null
+              - unique
+          - name: n_name
+            tests:
+              - not_null
+          - name: n_regionkey
+            tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('tpch', 'region')
+                    field: r_regionkey
+      - name: region
+        columns:
+          - name: r_regionkey
+            tests:
+              - not_null
+              - unique
+          - name: r_name
+            tests:
+              - not_null
