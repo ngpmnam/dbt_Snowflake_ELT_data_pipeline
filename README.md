@@ -1,45 +1,62 @@
-Overview
-========
+# Airflow dbt Snowflake Pipeline
 
-Welcome to Astronomer! This project was generated after you ran 'astro dev init' using the Astronomer CLI. This readme describes the contents of the project, as well as how to run Apache Airflow on your local machine.
+An Apache Airflow project that orchestrates a dbt project against Snowflake. The `dbt_dag` workflow leverages [Astronomer Cosmos](https://astronomer.github.io/astronomer-cosmos/) to turn the dbt project in `dags/data_pipeline` into Airflow tasks.
 
-Project Contents
-================
+## Dataset and Business Question
+The project uses the `TPCH_S1 ` data provided by Snowflake to demonstrate a hypothetical daily workflow that revolves around order-data. Assuming there is an upstream system delivering a new batch of orders each day, Airflow is scheduled to run  dbt uses the run's date to select that day's batch, transform the order and line-item data into staging and mart models, and run data quality tests. The marts can then answer questions about sales trends, order volume, discounts, and customer or product performance.
 
-Your Astro project contains the following files and folders:
+Snowflake's TPC-H SF1 `ORDERS` and `LINEITEM` tables provide the sample data for this demonstration. They are fixed historical benchmark data, not a live source that receives new daily rows. A daily TPC-H batch is therefore a simulation: each run should represent a date-based slice of the historical data. The current DAG runs daily with `catchup=False`; the date-based batch selection is the intended pattern for connecting an Airflow run to a daily slice.
 
-- dags: This folder contains the Python files for your Airflow Dags. By default, this directory includes one example Dag:
-    - `example_astronauts`: This Dag shows a simple ETL pipeline example that queries the list of astronauts currently in space from the Open Notify API and prints a statement for each astronaut. The Dag uses the TaskFlow API to define tasks in Python, and dynamic task mapping to dynamically print a statement for each astronaut. For more on how this Dag works, see our [Getting started tutorial](https://www.astronomer.io/docs/learn/get-started-with-airflow).
-- Dockerfile: This file contains a versioned Astro Runtime Docker image that provides a differentiated Airflow experience. If you want to execute other commands or overrides at runtime, specify them here.
-- include: This folder contains any additional files that you want to include as part of your project. It is empty by default.
-- packages.txt: Install OS-level packages needed for your project by adding them to this file. It is empty by default.
-- requirements.txt: Install Python packages needed for your project by adding them to this file. It is empty by default.
-- plugins: Add custom or community plugins for your project to this file. It is empty by default.
-- airflow_settings.yaml: Use this local-only file to specify Airflow Connections, Variables, and Pools instead of entering them in the Airflow UI as you develop Dags in this project.
 
-Deploy Your Project Locally
-===========================
+## What the pipeline does
 
-Start Airflow on your local machine by running 'astro dev start'.
+The DAG is scheduled to run daily to produce end-of-day (EOD) marts, and it does not backfill earlier runs as data is expected to change daily. Cosmos installs the dbt package dependencies and executes the dbt models and tests. The dbt project reads Snowflake's sample TPCH `ORDERS` and `LINEITEM` tables, builds staging and order mart models, and defines source and model tests.
 
-This command will spin up five Docker containers on your machine, each for a different Airflow component:
+## Project layout
 
-- Postgres: Airflow's Metadata Database
-- Scheduler: The Airflow component responsible for monitoring and triggering tasks
-- Dag Processor: The Airflow component responsible for parsing Dags
-- API Server: The Airflow component responsible for serving the Airflow UI and API
-- Triggerer: The Airflow component responsible for triggering deferred tasks
+```text
+.
+├── dags/
+│   ├── dbt_dag.py           # Airflow DAG definition
+│   └── data_pipeline/      # dbt project (models, tests, macros, packages)
+├── include/                # Local dbt profile and Snowflake private key
+├── Dockerfile              # Astro Runtime image and dbt-snowflake installation
+├── requirements.txt        # Airflow Python dependencies
+└── airflow_settings.yaml   # Local Airflow settings; not committed
+```
 
-When all five containers are ready the command will open the browser to the Airflow UI at http://localhost:8080/. You should also be able to access your Postgres Database at 'localhost:5432/postgres' with username 'postgres' and password 'postgres'.
+## Requirements
 
-Note: If you already have either of the above ports allocated, you can either [stop your existing Docker containers or change the port](https://www.astronomer.io/docs/astro/cli/troubleshoot-locally#ports-are-not-available-for-my-local-airflow-webserver).
+- Docker
+- [Astronomer CLI](https://docs.astronomer.io/astro/cli/install-cli)
+- Access to a Snowflake account with permission to query the configured sample data and create the dbt models
 
-Deploy Your Project to Astronomer
-=================================
+## Configure Snowflake
 
-If you have an Astronomer account, pushing code to a Deployment on Astronomer is simple. For deploying instructions, refer to Astronomer documentation: https://www.astronomer.io/docs/astro/deploy-code/
+The DAG loads the dbt profile from `include/profiles.yml` inside the Airflow container. Configure the `data_pipeline` profile and its `dev` target for your Snowflake account. The current profile setup uses a private key at `include/rsa_key.p8`; ensure the configured key path and authentication settings match your local setup.
 
-Contact
-=======
+Keep credentials and private keys out of Git. The repository's `.gitignore` excludes `include/profiles.yml` and `include/rsa_key.p8`; provide your own local files before starting Airflow. For a deployed environment, store credentials in its secrets or connection management system rather than committing local credential files.
 
-The Astronomer CLI is maintained with love by the Astronomer team. To report a bug or suggest a change, reach out to our support.
+## Run locally
+
+From the project root, start the local Airflow environment:
+
+```bash
+astro dev start
+```
+
+Open the Airflow UI at <http://localhost:8080/>. Find `dbt_dag` in the DAG list, enable it, and trigger a run to execute it immediately. The schedule is `@daily`; the DAG has `catchup=False`.
+
+Stop the local environment with:
+
+```bash
+astro dev stop
+```
+
+The Docker image creates a dedicated Python virtual environment for dbt and installs `dbt-snowflake`. Airflow dependencies, including Cosmos and the Snowflake provider, are listed in `requirements.txt`.
+
+## Notes
+
+- The dbt project is under `dags/data_pipeline`; its own README documents that project in more detail.
+- dbt's `target/`, `dbt_packages/`, and `logs/` output is ignored by Git. Cosmos installs dbt dependencies when the DAG runs.
+- `airflow_settings.yaml`, `include/profiles.yml`, and `include/rsa_key.p8` are local configuration and are excluded from Git.
