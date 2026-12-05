@@ -84,3 +84,12 @@ sources:
           - name: r_name
             tests:
               - not_null
+      - name: part
+        columns:
+          - name: p_partkey
+            tests:
+              - not_null
+              - unique
+          - name: p_name
+            tests:
+              - not_null
